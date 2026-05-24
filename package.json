@@ -1,0 +1,30 @@
+{
+  "name": "zf-commerce-ai-interior-studio",
+  "version": "1.0.0",
+  "description": "Standalone AI-powered interior design visualization engine integrated with Zoho Commerce catalogs",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/prompt-builder.test.js tests/ai-generation.test.js"
+  },
+  "keywords": [
+    "zoho-commerce",
+    "pollinations-ai",
+    "interior-design",
+    "e-commerce",
+    "sharp",
+    "canvas",
+    "node"
+  ],
+  "author": "Antigravity AI",
+  "license": "MIT",
+  "dependencies": {
+    "canvas": "^3.1.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "multer": "^2.1.1",
+    "sharp": "^0.33.5"
+  }
+}

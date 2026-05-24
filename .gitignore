@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Environment configurations
+.env
+.env.local
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Storage folders (temp, uploaded, and generated files)
+storage/temp/
+storage/uploads/
+storage/generated/

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ZF Commerce AI Interior Studio — Generate photorealistic furniture room visualizations powered by Pollinations AI">
+  <title>AI Interior Studio — ZF Commerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .studio-layout { display: grid; grid-template-columns: 280px 1fr 300px; gap: 1.25rem; align-items: start; }
+    .studio-panel { background: var(--glass-bg); backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.25rem; }
+    .panel-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; }
+    .select-glass {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
+      color: var(--text-primary); border-radius: 10px; padding: 0.65rem 0.9rem;
+      width: 100%; font-family: var(--font-primary); font-size: 0.875rem;
+      appearance: none; cursor: pointer;
+    }
+    .select-glass:focus { outline: none; border-color: var(--accent-indigo); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+    .select-glass option { background: var(--bg-secondary); }
+    .action-bar { background: var(--bg-secondary); border-top: 1px solid var(--glass-border); padding: 1rem 1.5rem; position: sticky; bottom: 0; z-index: 50; }
+    .render-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; height:520px; border-radius:20px; border:2px dashed var(--glass-border); background:rgba(255,255,255,0.01); }
+    #generating-spinner { display:none; position:absolute; inset:0; background:rgba(10,11,16,0.75); border-radius:20px; z-index:30; flex-direction:column; align-items:center; justify-content:center; gap:1rem; }
+    @media (max-width: 1200px) { .studio-layout { grid-template-columns: 260px 1fr; } .right-panel { display: none; } }
+    @media (max-width: 768px) { .studio-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════ SIDEBAR NAV ═══════════ -->
+  <nav class="sidebar d-flex flex-column" id="sidebar">
+    <div class="mb-4 pb-3" style="border-bottom:1px solid var(--glass-border);">
+      <div class="brand-font" style="font-size:1.1rem;font-weight:800;">
+        <span class="text-gradient">ZF Commerce</span>
+      </div>
+      <div class="sidebar-text text-muted small">AI Interior Studio</div>
+    </div>
+    <nav class="flex-grow-1">
+      <a href="/pages/dashboard.html" class="nav-link-custom" id="nav-dashboard">
+        <span>⊞</span> <span class="sidebar-text">Dashboard</span>
+      </a>
+      <a href="/pages/ai-studio.html" class="nav-link-custom active" id="nav-studio">
+        <span>✦</span> <span class="sidebar-text">AI Studio</span>
+      </a>
+    </nav>
+    <div class="mt-auto pt-3" style="border-top:1px solid var(--glass-border);">
+      <div class="text-muted sidebar-text" style="font-size:0.72rem;">v1.0.0 · Pollinations AI</div>
+    </div>
+  </nav>
+
+  <!-- ═══════════ MAIN CONTENT ═══════════ -->
+  <main class="main-content">
+
+    <!-- Page Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h1 style="font-size:1.75rem;margin-bottom:0.25rem;" class="text-gradient">AI Interior Studio</h1>
+        <p class="text-muted small mb-0">Upload a room, select furniture, generate photorealistic visualizations</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge rounded-pill" style="background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3);">● Pollinations AI Ready</span>
+      </div>
+    </div>
+
+    <!-- ═══════════ STUDIO 3-COLUMN LAYOUT ═══════════ -->
+    <div class="studio-layout mb-3">
+
+      <!-- ══ LEFT PANEL: Controls ══ -->
+      <div>
+
+        <!-- Room Upload -->
+        <div class="studio-panel mb-3">
+          <div class="panel-label">1 · Room Image</div>
+          <div class="upload-drop-zone" id="upload-drop-zone">
+            <div style="font-size:2.5rem;margin-bottom:0.75rem;opacity:0.5;">⬆</div>
+            <div class="fw-600 small mb-1">Drop room photo here</div>
+            <div class="text-muted" style="font-size:0.75rem;">JPEG, PNG, WebP · Max 10MB</div>
+          </div>
+          <input type="file" id="room-image-input" accept="image/jpeg,image/png,image/webp" style="display:none;">
+        </div>
+
+        <!-- Product Selection -->
+        <div class="studio-panel mb-3">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="panel-label mb-0">2 · Select Product</div>
+            <span class="badge" style="background:rgba(99,102,241,0.2);color:var(--accent-indigo);font-size:0.68rem;" id="product-count">Loading...</span>
+          </div>
+          <div id="product-list" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+            <div class="text-center py-3"><div class="loader-spinner mx-auto mb-2" style="width:28px;height:28px;border-width:3px;"></div><div class="text-muted" style="font-size:0.75rem;">Loading catalog...</div></div>
+          </div>
+        </div>
+
+        <!-- Style & Room Type -->
+        <div class="studio-panel mb-3">
+          <div class="panel-label">3 · Room Configuration</div>
+          <div class="mb-3">
+            <label class="text-muted mb-1" style="font-size:0.78rem;">Room Type</label>
+            <select class="select-glass" id="room-type-select">
+              <option value="Living Room">Living Room</option>
+              <option value="Bedroom">Bedroom</option>
+              <option value="Dining Room">Dining Room</option>
+              <option value="Office Space">Office Space</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-muted mb-1" style="font-size:0.78rem;">Interior Style</label>
+            <select class="select-glass" id="style-select">
+              <option value="Scandinavian">Scandinavian</option>
+              <option value="Modern">Modern</option>
+              <option value="Industrial">Industrial</option>
+              <option value="Bohemian">Bohemian</option>
+              <option value="Traditional">Traditional</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Generate Buttons -->
+        <div class="d-flex flex-column gap-2">
+          <button id="btn-generate" class="btn btn-gradient-primary w-100" style="padding:0.85rem;">
+            ✦ Generate Render
+          </button>
+          <button id="btn-regenerate" class="btn btn-outline-glass w-100" style="padding:0.7rem;">
+            ↻ Regenerate Variation
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ CENTER PANEL: Preview ══ -->
+      <div>
+        <div class="studio-panel" style="padding:1.25rem;">
+
+          <!-- Tabs -->
+          <ul class="nav nav-pills mb-3 gap-1" style="background:rgba(0,0,0,0.2);border-radius:10px;padding:4px;">
+            <li class="nav-item">
+              <button class="nav-link active px-3 py-2" id="tab-compare" onclick="AIStudio.switchTab('compare')" style="font-size:0.82rem;border-radius:8px;background:rgba(99,102,241,0.25);color:var(--text-primary);border:none;">Before / After</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link px-3 py-2" id="tab-render" onclick="AIStudio.switchTab('render')" style="font-size:0.82rem;border-radius:8px;color:var(--text-muted);background:transparent;border:none;">Generated</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link px-3 py-2" id="tab-original" onclick="AIStudio.switchTab('original')" style="font-size:0.82rem;border-radius:8px;color:var(--text-muted);background:transparent;border:none;">Original</button>
+            </li>
+          </ul>
+
+          <!-- Placeholder (pre-generation) -->
+          <div class="render-placeholder" id="render-placeholder">
+            <div style="font-size:4rem;opacity:0.15;margin-bottom:1rem;">✦</div>
+            <div class="fw-600 text-muted" style="font-family:var(--font-display);">AI Render Preview</div>
+            <div class="text-muted small mt-1">Upload a room and select a product to begin</div>
+          </div>
+
+          <!-- Comparison Slider (shown after generation) -->
+          <div id="comparison-container" style="display:none;position:relative;">
+            <div class="comparison-slider-container" id="comparison-slider-container">
+              <img id="comparison-before" class="image-before" src="" alt="Original Room" style="display:none;">
+              <img id="comparison-after" class="image-after" src="" alt="AI Render" style="display:none;">
+              <div class="slider-handle" id="slider-handle"></div>
+            </div>
+            <!-- Generating overlay -->
+            <div id="generating-spinner">
+              <div class="loader-spinner"></div>
+              <div class="fw-600" style="font-family:var(--font-display);">Generating AI Render...</div>
+              <div class="text-muted small">Timer: <span id="generation-timer">0s</span></div>
+            </div>
+          </div>
+
+          <!-- Single image tabs -->
+          <div id="single-image-view" style="display:none;">
+            <img id="render-single-img" src="" alt="Preview" style="width:100%;height:520px;object-fit:cover;border-radius:16px;display:none;">
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══ RIGHT PANEL: Info ══ -->
+      <div class="right-panel">
+
+        <!-- Processing Status -->
+        <div class="studio-panel mb-3">
+          <div class="panel-label">Processing Status</div>
+          <div id="processing-status">
+            <span class="badge bg-secondary">Idle</span>
+          </div>
+        </div>
+
+        <!-- Real-time AI Logs -->
+        <div class="studio-panel mb-3">
+          <div class="panel-label">AI Generation Logs</div>
+          <div class="logs-monitor" id="logs-monitor">
+            <div class="log-item" style="color:var(--text-muted);">[SYSTEM] Awaiting generation request...</div>
+          </div>
+          <div class="d-flex justify-content-between mt-2" style="font-size:0.72rem;color:var(--text-muted);">
+            <span>Session: <span id="session-id-display">—</span></span>
+            <span>Time: <span id="generation-timer-right">0s</span></span>
+          </div>
+        </div>
+
+        <!-- Prompt Preview -->
+        <div class="studio-panel mb-3">
+          <div class="panel-label">Generated Prompt</div>
+          <div id="prompt-preview" style="font-size:0.78rem;color:var(--text-muted);line-height:1.6;font-style:italic;">
+            Prompt will appear here after generation starts...
+          </div>
+        </div>
+
+        <!-- Product Metadata -->
+        <div class="studio-panel">
+          <div class="panel-label">Product Metadata</div>
+          <div id="product-metadata-panel" style="font-size:0.82rem;color:var(--text-muted);">
+            Select a product from the catalog to view details here.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══════════ BOTTOM ACTION BAR ═══════════ -->
+    <div class="action-bar d-flex align-items-center gap-3 flex-wrap">
+      <div class="text-muted small d-none d-md-block" style="flex:1;">
+        <span id="action-bar-status">Ready · Select a product and upload a room to begin</span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button id="btn-download" class="btn btn-outline-glass btn-sm" disabled>
+          ⇓ Download
+        </button>
+        <button id="btn-save" class="btn btn-outline-glass btn-sm" disabled>
+          ⊞ Save
+        </button>
+        <button id="btn-upload-zoho" class="btn btn-outline-glass btn-sm" disabled>
+          ↑ Upload to Zoho
+        </button>
+        <button id="btn-share" class="btn btn-gradient-primary btn-sm" disabled>
+          ⎘ Share
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module">
+    import AppCore from '/js/app.js';
+    import ImageCompare from '/js/image-compare.js';
+    import AIStudio from '/js/ai-studio.js';
+
+    // Expose switchTab to inline handlers
+    window.AIStudio = AIStudio;
+    AIStudio.switchTab = (tab) => {
+      const compareContainer = document.getElementById('comparison-container');
+      const singleView = document.getElementById('single-image-view');
+      const placeholder = document.getElementById('render-placeholder');
+
+      // Reset tab styles
+      ['tab-compare','tab-render','tab-original'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.style.background='transparent'; el.style.color='var(--text-muted)'; }
+      });
+
+      const active = document.getElementById(`tab-${tab}`);
+      if (active) { active.style.background='rgba(99,102,241,0.25)'; active.style.color='var(--text-primary)'; }
+
+      const hasRender = AIStudio.lastRenderResult?.renderUrl;
+      if (!hasRender) return;
+
+      if (tab === 'compare') {
+        if (compareContainer) compareContainer.style.display = 'block';
+        if (singleView) singleView.style.display = 'none';
+        if (placeholder) placeholder.style.display = 'none';
+      } else if (tab === 'render') {
+        if (compareContainer) compareContainer.style.display = 'none';
+        if (singleView) singleView.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+        const img = document.getElementById('render-single-img');
+        if (img) { img.src = AIStudio.lastRenderResult.renderUrl; img.style.display = 'block'; }
+      } else if (tab === 'original') {
+        if (compareContainer) compareContainer.style.display = 'none';
+        if (singleView) singleView.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+        const img = document.getElementById('render-single-img');
+        if (img && AIStudio.lastRenderResult.originalUrl) {
+          img.src = AIStudio.lastRenderResult.originalUrl; img.style.display = 'block';
+        }
+      }
+    };
+
+    // Keep right panel timer in sync
+    setInterval(() => {
+      const rightTimer = document.getElementById('generation-timer-right');
+      const leftTimer = document.getElementById('generation-timer');
+      if (rightTimer && leftTimer) rightTimer.textContent = leftTimer.textContent;
+      const sessionDisplay = document.getElementById('session-id-display');
+      if (sessionDisplay && AIStudio.currentSessionId) {
+        sessionDisplay.textContent = AIStudio.currentSessionId.slice(-12);
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
